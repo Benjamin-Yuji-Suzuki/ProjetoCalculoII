@@ -86,7 +86,7 @@ pub fn InputForm(
         let w = weight.get();
         if (w - 1.0).abs() < 1e-6 { "Apenas Custo".into() }
         else if w.abs() < 1e-6 { "Apenas Emissão".into() }
-        else { format!("Custo {}% · Emissão {}%", (w * 100.0) as u32, ((1.0 - w) * 100.0) as u32) }
+        else { let c = (w * 100.0).round() as u32; format!("Custo {}% · Emissão {}%", c, 100 - c) }
     };
 
     view! {

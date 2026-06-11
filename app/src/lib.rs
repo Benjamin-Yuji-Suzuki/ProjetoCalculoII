@@ -6,6 +6,7 @@ pub mod server_fns;
 use components::{
     input_form::InputForm,
     math_explanation::MathExplanation,
+    optimization_graph::OptimizationGraph,
     result_card::ResultCard,
 };
 use crate::models::OptimizeResponse;
@@ -102,6 +103,64 @@ fn HomePage() -> impl IntoView {
                 </details>
             </section>
 
+            <section class="symbol-glossary glass">
+                <details>
+                    <summary>"📖 Glossário de Símbolos"</summary>
+                    <div class="context-body">
+                        <p><strong>"Coeficientes de entrada"</strong></p>
+                        <table class="sym-table">
+                            <tr><th>Símbolo</th><th>Significado</th><th>Unidade</th></tr>
+                            <tr><td><code>ω<sub>i</sub></code></td><td>Coeficiente quadrático de <strong>custo</strong> do gerador i</td><td>"$/MW" <sup>2</sup></td></tr>
+                            <tr><td><code>θ<sub>i</sub></code></td><td>Coeficiente linear de <strong>custo</strong> do gerador i</td><td>$/MW</td></tr>
+                            <tr><td><code>υ<sub>i</sub></code></td><td>Coeficiente constante de <strong>custo</strong> do gerador i</td><td>$</td></tr>
+                            <tr><td><code>λ<sub>i</sub></code></td><td>Coeficiente quadrático de <strong>emissão</strong> do gerador i</td><td>"kg/MW" <sup>2</sup></td></tr>
+                            <tr><td><code>μ<sub>i</sub></code></td><td>Coeficiente linear de <strong>emissão</strong> do gerador i</td><td>kg/MW</td></tr>
+                            <tr><td><code>ν<sub>i</sub></code></td><td>Coeficiente constante de <strong>emissão</strong> do gerador i</td><td>kg</td></tr>
+                            <tr><td><code>Pmax<sub>i</sub></code></td><td>Capacidade máxima do gerador i</td><td>MW</td></tr>
+                        </table>
+                        <p><strong>"Variáveis do problema"</strong></p>
+                        <table class="sym-table">
+                            <tr><th>Símbolo</th><th>Significado</th><th>Unidade</th></tr>
+                            <tr><td><code>D</code></td><td>Demanda total a ser atendida</td><td>MW</td></tr>
+                            <tr><td><code>w</code></td><td>Peso do trade-off (0 = só emissão, 1 = só custo)</td><td>-</td></tr>
+                            <tr><td><code>x</code></td><td>Potência alocada ao DG1</td><td>MW</td></tr>
+                            <tr><td><code>y</code></td><td>Potência alocada ao DG2</td><td>MW</td></tr>
+                        </table>
+                        <p><strong>"Funções objetivo (Eq. 11 e 15 do artigo)"</strong></p>
+                        <table class="sym-table">
+                            <tr><th>Função</th><th>Fórmula</th></tr>
+                            <tr><td><code>C(P)</code></td><td><code>ωP<sup>2</sup> + θP + υ</code> (custo, $/h)</td></tr>
+                            <tr><td><code>E(P)</code></td><td><code>λP<sup>2</sup> + μP + ν</code> (emissão, kg/h)</td></tr>
+                            <tr><td><code>f(x,y)</code></td><td><code>wC(x,y) + (1-w)E(x,y)</code> (combinada)</td></tr>
+                        </table>
+                        <p><strong>"Resultados"</strong></p>
+                        <table class="sym-table">
+                            <tr><th>Símbolo</th><th>Significado</th></tr>
+                            <tr><td><code>(x*, y*)</code></td><td>Alocação ótima dos geradores (MW)</td></tr>
+                            <tr><td><code>det(H)</code></td><td>Determinante da Hessiana (classificação do ponto)</td></tr>
+                            <tr><td><code>H<sub>11</sub></code></td><td>Primeiro menor principal da Hessiana</td></tr>
+                        </table>
+                        <p><strong>"Valores padrão (DG1 vs DG2)"</strong></p>
+                        <table class="sym-table">
+                            <tr><th>Coef</th><th>DG1</th><th>DG2</th><th>Interpretação</th></tr>
+                            <tr><td><code>ω</code></td><td>28.5</td><td>28.8</td><td>DG1 tem custo quadrático menor, vantagem só em altas cargas</td></tr>
+                            <tr><td><code>θ</code></td><td>87.8</td><td>87.6</td><td>DG2 tem custo linear menor (mais barato por MW extra em baixa carga)</td></tr>
+                            <tr><td><code>υ</code></td><td>127.0</td><td>125.0</td><td>DG2 tem custo fixo 2 dólares menor</td></tr>
+                            <tr><td><code>λ</code></td><td>0.85</td><td>0.62</td><td>DG2 emite <strong>27% menos</strong> por MW (diferença significativa)</td></tr>
+                            <tr><td><code>μ</code></td><td>3.2</td><td>2.9</td><td>DG2 tem emissão linear menor</td></tr>
+                            <tr><td><code>ν</code></td><td>8.0</td><td>6.5</td><td>DG2 tem emissão fixa menor</td></tr>
+                            <tr><td><code>Pmax</code></td><td>3.5</td><td>2.5</td><td>DG1 tem 1 MW a mais de capacidade total</td></tr>
+                        </table>
+                        <p style="margin:0.5rem 0 0;font-size:0.78rem;color:var(--text-muted);line-height:1.6;">
+                            "DG2 é mais barato em carga baixa/média (θ e υ menores) e " <strong>"muito"</strong> " menos poluente (λ=0.62 vs 0.85). DG1 só leva vantagem no custo perto da capacidade máxima. O trade-off existe porque não há um gerador que seja simultaneamente o mais barato e o menos poluente em todas as faixas de operação."
+                        </p>
+                        <p class="glossary-ref">
+                            "Artigo: Alzahrani et al., IEEE Access (2023)  |  DOI: 10.1109/ACCESS.2023.3263264"
+                        </p>
+                    </div>
+                </details>
+            </section>
+
             <section class="content">
                 <InputForm
                     set_result=set_result
@@ -128,6 +187,7 @@ fn HomePage() -> impl IntoView {
                 </Show>
 
                 <ResultCard result=result />
+                <OptimizationGraph result=result />
                 <MathExplanation result=result />
             </section>
 

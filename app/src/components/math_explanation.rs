@@ -5,7 +5,10 @@ use crate::models::OptimizeResponse;
 pub fn MathExplanation(result: ReadSignal<Option<OptimizeResponse>>) -> impl IntoView {
     view! {
         <Show when=move || result.get().is_some()>
-            {move || result.get().map(|r| view! {
+            {move || result.get().map(|r| {
+                let x = r.x_star;
+                let y = r.y_star;
+                view! {
                 <div class="math-explanation glass">
                     <h3>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--text-muted)">
@@ -18,40 +21,83 @@ pub fn MathExplanation(result: ReadSignal<Option<OptimizeResponse>>) -> impl Int
 
                     <p class="explanation-text">{r.explanation}</p>
 
+                    <div class="calc-preview">
+                        <div class="calc-line">
+                            <span class="calc-formula">{format!("C₁({:.3}) = {}×{}² + {}×{} + {}", x, r.omega1, x, r.theta1, x, r.upsilon1)}</span>
+                        </div>
+                        <div class="calc-line calc-indent">
+                            <span class="calc-formula">{format!("= {:.3} + {:.3} + {}", r.omega1 * x * x, r.theta1 * x, r.upsilon1)}</span>
+                        </div>
+                        <div class="calc-line calc-indent">
+                            <span class="calc-result">{format!("= ${:.2}/h", r.cost_dg1)}</span>
+                            <span class="calc-label">custo DG1</span>
+                        </div>
+                        <div class="calc-line">
+                            <span class="calc-formula">{format!("C₂({:.3}) = {}×{}² + {}×{} + {}", y, r.omega2, y, r.theta2, y, r.upsilon2)}</span>
+                        </div>
+                        <div class="calc-line calc-indent">
+                            <span class="calc-result">{format!("= ${:.2}/h", r.cost_dg2)}</span>
+                            <span class="calc-label">custo DG2</span>
+                        </div>
+                        <div class="calc-divider"></div>
+                        <div class="calc-line">
+                            <span class="calc-result calc-total">{format!("= ${:.2}/h", r.total_cost)}</span>
+                            <span class="calc-label">custo total</span>
+                        </div>
+                    </div>
+
                     <details>
                         <summary>"Ver desenvolvimento matemático completo"</summary>
                         <div class="math-steps">
-                            <p>"OB1 — Custo operacional (Eq. 10–13 do artigo):"</p>
-                            <code>"C₁(x) = ω₁x² + θ₁x + ϑ₁"</code>
-                            <code>"C₂(y) = ω₂y² + θ₂y + ϑ₂"</code>
 
-                            <p>"OB2 — Emissão de poluentes (Eq. 14–16 do artigo):"</p>
-                            <code>"E₁(x) = λ₁x² + μ₁x + ν₁"</code>
-                            <code>"E₂(y) = λ₂y² + μ₂y + ν₂"</code>
+                            <p>"1. Funções de custo (artigo, Eq. 11):"</p>
+                            <code>"C₁(x) = ω₁·x² + θ₁·x + υ₁"</code>
+                            <code>"C₂(y) = ω₂·y² + θ₂·y + υ₂"</code>
 
-                            <p>"Função objetivo combinada (soma ponderada):"</p>
+                            <p>"2. Funções de emissão (artigo, Eq. 15):"</p>
+                            <code>"E₁(x) = λ₁·x² + μ₁·x + ν₁"</code>
+                            <code>"E₂(y) = λ₂·y² + μ₂·y + ν₂"</code>
+
+                            <p>"3. Função combinada (soma ponderada):"</p>
                             <code>"f(x,y) = w·(C₁+C₂) + (1−w)·(E₁+E₂)"</code>
+                            <code>{format!("        = {:.0}% custo + {:.0}% emissão", r.weight * 100.0, (1.0 - r.weight) * 100.0)}</code>
 
-                            <p>"Restrição de balanço:"</p>
-                            <code>"x + y = D  →  y = D − x"</code>
+                            <p>"4. Restrição de balanço:"</p>
+                            <code>"x + y = D"</code>
+                            <code>{format!("x + y = {:.2}", r.demand)}</code>
 
-                            <p>"Substituindo y = D−x, fica g(x) = a·x² + b·x + constante, onde:"</p>
-                            <code>"a = w·(ω₁+ω₂) + (1−w)·(λ₁+λ₂)"</code>
-                            <code>"b = w·(θ₁−θ₂−2ω₂D) + (1−w)·(μ₁−μ₂−2λ₂D)"</code>
+                            <p>"5. Lagrangeano ∇L = 0 → ponto crítico:"</p>
+                            <code>"x* = (b₂−b₁+2·a₂·D) / (2·(a₁+a₂))"</code>
+                            <code>{format!("   = {:.3} MW", x)}</code>
+                            <code>{format!("y* = D − x* = {:.2} − {:.3} = {:.3} MW", r.demand, x, y)}</code>
 
-                            <p>"Gradiente igualado a zero (∇g = 0):"</p>
-                            <code>"g′(x) = 2·a·x + b = 0"</code>
+                            <p>"6. Cálculo dos custos no ponto ótimo:"</p>
+                            <code>{format!("C₁(x*) = {:.1} × {:.3}² + {:.1} × {:.3} + {:.1}", r.omega1, x, r.theta1, x, r.upsilon1)}</code>
+                            <code>{format!("       = {:.1} × {:.3} + {:.3} + {:.1}", r.omega1, x * x, r.theta1 * x, r.upsilon1)}</code>
+                            <code>{format!("       = {:.3} + {:.3} + {:.1}", r.omega1 * x * x, r.theta1 * x, r.upsilon1)}</code>
+                            <code>{format!("       = ${:.2}/h", r.cost_dg1)}</code>
+                            <code>{format!("C₂(y*) = {:.1} × {:.3}² + {:.1} × {:.3} + {:.1}", r.omega2, y, r.theta2, y, r.upsilon2)}</code>
+                            <code>{format!("       = ${:.2}/h", r.cost_dg2)}</code>
+                            <code>{format!("Custo total = ${:.2}/h", r.total_cost)}</code>
 
-                            <p>"Ponto crítico:"</p>
-                            <code>"x* = (θ₂−θ₁+2ω₂D) / (2(ω₁+ω₂))"</code>
-                            <code>""(para w=1, custo puro)""</code>
+                            <p>"7. Cálculo das emissões no ponto ótimo:"</p>
+                            <code>{format!("E₁(x*) = {:.2} kg/h", r.emission_dg1)}</code>
+                            <code>{format!("E₂(y*) = {:.2} kg/h", r.emission_dg2)}</code>
+                            <code>{format!("Emissão total = {:.1} kg/h", r.total_emission)}</code>
 
-                            <p>"Classificação pela Hessiana:"</p>
-                            <code>"H = diag(2a₁, 2a₂) → det(H) = 4·a₁·a₂ > 0, H₁₁ > 0 → MÍNIMO"</code>
+                            <p>"8. Classificação pela Hessiana:"</p>
+                            <code>{format!("H = [[2a₁, 0], [0, 2a₂]] = [[{:.2}, 0], [0, {:.2}]]", r.h11, r.h11 * r.a2 / r.a1)}</code>
+                            <code>{format!("det(H) = {:.2} > 0", r.hessian_det)}</code>
+                            <code>{format!("H₁₁ = {:.2} > 0", r.h11)}</code>
+                            <code>"→ MATRIZ POSITIVA DEFINIDA → PONTO DE MÍNIMO GLOBAL"</code>
+
+                            <p style="margin-top:1rem;font-size:0.75rem;color:var(--text-dim);font-weight:400;">
+                                "Os coeficientes ω, θ, υ (custo) e λ, μ, ν (emissão) são extraídos do artigo IEEE Access (2023), baseados em curvas de desempenho reais de geradores a diesel."
+                            </p>
                         </div>
                     </details>
                 </div>
-            })}
+            }})}
         </Show>
     }
 }

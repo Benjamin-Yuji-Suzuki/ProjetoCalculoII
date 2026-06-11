@@ -12,6 +12,11 @@ fn combined_coeffs(params: &GeneratorParams, weight: f64) -> (f64, f64) {
     (a, b)
 }
 
+fn combined_const(params: &GeneratorParams, weight: f64) -> f64 {
+    // Combined constant term: k = w·υ + (1−w)·ν
+    weight * params.upsilon + (1.0 - weight) * params.nu
+}
+
 pub fn optimize(req: &OptimizeRequest) -> Result<OptimizeResponse, String> {
     let d = req.demand;
     let dg1 = &req.dg1;
@@ -30,6 +35,8 @@ pub fn optimize(req: &OptimizeRequest) -> Result<OptimizeResponse, String> {
 
     let (a1, b1) = combined_coeffs(dg1, w);
     let (a2, b2) = combined_coeffs(dg2, w);
+    let k1 = combined_const(dg1, w);
+    let k2 = combined_const(dg2, w);
 
     let denominator = 2.0 * (a1 + a2);
     if denominator.abs() < 1e-10 {
@@ -57,6 +64,9 @@ pub fn optimize(req: &OptimizeRequest) -> Result<OptimizeResponse, String> {
     let hessian_det = h11 * h22;
     let is_minimum = hessian_det > 0.0 && h11 > 0.0;
 
+    let f_star = a1 * x_star * x_star + b1 * x_star + k1
+              + a2 * y_star * y_star + b2 * y_star + k2;
+
     let weight_pct = (w * 100.0) as u32;
     let obj_desc = if (w - 1.0).abs() < 1e-6 {
         "custo operacional apenas".to_string()
@@ -82,6 +92,11 @@ pub fn optimize(req: &OptimizeRequest) -> Result<OptimizeResponse, String> {
         emission_dg1, emission_dg2,
         total_emission: emission_dg1 + emission_dg2,
         hessian_det, h11, is_minimum, explanation,
+        demand: d, weight: w,
+        p1_max: dg1.p_max, p2_max: dg2.p_max,
+        a1, a2, b1, b2, k1, k2, f_star,
+        omega1: dg1.omega, theta1: dg1.theta, upsilon1: dg1.upsilon,
+        omega2: dg2.omega, theta2: dg2.theta, upsilon2: dg2.upsilon,
     })
 }
 
