@@ -1,0 +1,41 @@
+# Rust
+/target
+**/*.rs.bk
+*.pdb
+
+# cargo-leptos build artifacts
+/target/site
+
+# Rust compiler ICE crash logs
+rustc-ice-*.txt
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Opencode config (personal)
+.opencode/
+
+# Skill files (project scaffolding, not part of source)
+skill/
+
+# AI agent memory / scratchpad
+AGENTS.md
+
+# Presentation script (not part of source)
+ROTEIRO_APRESENTACAO.md
+
+# Sensitive / env
+.env
+.env.local
+*.pem
